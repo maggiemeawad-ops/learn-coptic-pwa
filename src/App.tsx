@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { audioService } from './audio/AudioService';
-import { lesson1 } from './data/lesson1';
+import { CopticText } from './components/CopticText';
+import { lesson1, scriptLabS1Rows } from './data/lesson1';
 
 type Screen = 'home' | 'lesson' | 'complete';
 
@@ -10,7 +11,7 @@ export function App() {
   const [xp, setXp] = useState(0);
   const [cardIndex, setCardIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState<string>('');
+  const [feedback, setFeedback] = useState('');
 
   const card = lesson1.cards[cardIndex];
 
@@ -87,7 +88,9 @@ export function App() {
           </div>
           <p style={{ marginTop: 0 }}>{card.prompt}</p>
 
-          <div style={{ fontSize: 44, textAlign: 'center', margin: '16px 0 8px' }}>{card.coptic}</div>
+          <div style={{ textAlign: 'center', margin: '16px 0 8px' }}>
+            <CopticText text={card.coptic} size={40} />
+          </div>
           <div style={{ textAlign: 'center', opacity: 0.75, marginBottom: 16 }}>{card.transliteration}</div>
 
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
@@ -113,8 +116,37 @@ export function App() {
 
           {feedback && <p style={{ marginTop: 16, fontSize: 14 }}>{feedback}</p>}
 
+          <details style={{ marginTop: 18 }}>
+            <summary style={{ cursor: 'pointer', fontSize: 14 }}>
+              View all {scriptLabS1Rows.length} Script Lab S.1 rows
+            </summary>
+            <ul style={{ listStyle: 'none', padding: 0, marginTop: 10, display: 'grid', gap: 8 }}>
+              {scriptLabS1Rows.map((row) => (
+                <li
+                  key={row.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '8px 12px',
+                    border: '1px solid #eee',
+                    borderRadius: 8,
+                  }}
+                >
+                  <CopticText text={row.coptic} size={22} />
+                  <span style={{ fontSize: 13, opacity: 0.75 }}>{row.label}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 20 }}>
-            <button onClick={() => { audioService.stopVoice(); setScreen('home'); }}>
+            <button
+              onClick={() => {
+                audioService.stopVoice();
+                setScreen('home');
+              }}
+            >
               Back to Home
             </button>
             <button onClick={handleNext} disabled={selectedOption === null}>
@@ -127,7 +159,9 @@ export function App() {
       {screen === 'complete' && (
         <section style={{ border: '1px solid #ddd', borderRadius: 12, padding: 20, textAlign: 'center' }}>
           <h1 style={{ marginTop: 0 }}>Lesson Complete!</h1>
-          <p>You earned +{lesson1.xpReward} XP (Total: {xp} XP).</p>
+          <p>
+            You earned +{lesson1.xpReward} XP (Total: {xp} XP).
+          </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
             <button onClick={startLesson}>Practice Again</button>
             <button onClick={() => setScreen('home')}>Back to Home</button>

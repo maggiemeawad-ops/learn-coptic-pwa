@@ -1,5 +1,25 @@
 import type { AudioKey } from '../audio/audioManifest';
 
+export interface ScriptLabRow {
+  id: string;
+  coptic: string;
+  label: string;
+  audioKey?: AudioKey;
+}
+
+export const scriptLabS1Rows: ScriptLabRow[] = [
+  { id: 'vowels-1', coptic: 'Ⲁ ⲁ / Ⲉ ⲉ', label: 'Alpha & Ei', audioKey: 'sl_s1_eeta' },
+  { id: 'vowels-2', coptic: 'Ⲏ ⲏ', label: 'Ēta', audioKey: 'sl_s1_eeta' },
+  { id: 'vowels-3', coptic: 'Ⲓ ⲓ / Ⲟ ⲟ / Ⲩ ⲩ / Ⲱ ⲱ', label: 'Yota, O, Epsilon, Omega' },
+  { id: 'cons-1', coptic: 'Ⲙ ⲙ / Ⲛ ⲛ / Ⲕ ⲕ / Ⲧ ⲧ', label: 'Mey, Ney, Kappa, Tav' },
+  { id: 'word-1', coptic: 'ⲕⲁⲧⲁ', label: 'kata' },
+  { id: 'cons-2', coptic: 'Ⲣ ⲣ / Ⲥ ⲥ', label: 'Ro & Seema' },
+  { id: 'cons-3', coptic: 'Ⲡ ⲡ / Ⲗ ⲗ / Ⲫ ⲫ / Ⲍ ⲍ', label: 'Pe, Lola, Phi, Zeeta' },
+  { id: 'word-2', coptic: 'ⲡⲁⲗⲓⲛ', label: 'palin' },
+  { id: 'cons-4', coptic: 'Ⲝ ⲝ / Ⲯ ⲯ / Ⲋ ⲋ', label: 'Exi, Epsi, Sou' },
+  { id: 'review-1', coptic: 'Ⲏ ⲏ, Ⲣ ⲣ, Ⲥ ⲥ, Ⲫ ⲫ', label: 'Review set' },
+];
+
 export interface LessonCard {
   id: string;
   prompt: string;
@@ -12,39 +32,39 @@ export interface LessonCard {
 }
 
 export const lesson1 = {
-  id: 's1-vowels-intro',
-  title: 'Script Lab S.1 — Bohairic Vowels & Greeting',
+  id: 's1-script-lab',
+  title: 'Script Lab S.1 — Bohairic Alphabet & Words',
   xpReward: 25,
   cards: [
     {
       id: 'c1',
-      prompt: 'Tap play, then pick the sound of this Bohairic letter:',
-      coptic: 'ⲏ',
-      transliteration: 'Ēta',
+      prompt: 'Tap play, then pick the vowel pair shown:',
+      coptic: scriptLabS1Rows[1].coptic,
+      transliteration: scriptLabS1Rows[1].label,
       audioKey: 'sl_s1_eeta',
-      options: ['ee (long e)', 'sh', 'kh'],
+      options: ['Ēta (long e)', 'Alpha & Ei', 'Ro & Seema'],
       correctIndex: 0,
-      tip: 'Ēta (ⲏ) is a long vowel sound—great to pair with your deacon reference clip.',
+      tip: 'Confirmed Unicode Coptic from your sheet—no CSS casing transforms used.',
     },
     {
       id: 'c2',
-      prompt: 'Which greeting matches this Coptic phrase?',
-      coptic: 'Ⲭⲉⲣⲉ Ⲙⲁⲣⲓⲁ',
-      transliteration: 'Chere Maria',
+      prompt: 'Which word matches this Coptic string?',
+      coptic: scriptLabS1Rows[4].coptic,
+      transliteration: scriptLabS1Rows[4].label,
       audioKey: 'u1_shere_maria',
-      options: ['Hail Mary', 'Amen', 'Glory to God'],
+      options: ['kata', 'palin', 'agios'],
       correctIndex: 0,
-      tip: 'In Bohairic greeting drills, context and audio phrasing matter as much as single letters.',
+      tip: 'Keep lesson text stored in UTF-8 Unicode so sheet edits stay faithful.',
     },
     {
       id: 'c3',
-      prompt: 'Listen to the spoken prayer cue and choose its type:',
-      coptic: 'Ⲁⲅⲓⲟⲥ',
-      transliteration: 'Agios',
+      prompt: 'Identify this second practice word from S.1:',
+      coptic: scriptLabS1Rows[7].coptic,
+      transliteration: scriptLabS1Rows[7].label,
       audioKey: 'h01_agios_spoken',
-      options: ['Spoken reference', 'Chanted melody', 'Number'],
+      options: ['palin', 'kata', 'shere'],
       correctIndex: 0,
-      tip: 'Keeping spoken and chanted clips separate makes early pronunciation practice much clearer.',
+      tip: 'Ready for a dedicated deacon audio key once your recording clips are mapped.',
     },
   ] satisfies LessonCard[],
 };
