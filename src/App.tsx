@@ -1,174 +1,234 @@
-import { useState } from 'react';
-import { audioService } from './audio/AudioService';
+import { useEffect, useState } from 'react';
 import { CopticText } from './components/CopticText';
-import { lesson1, scriptLabS1Rows } from './data/lesson1';
+import { lesson1 } from './data/lesson1';
+import { audioService } from './audio/AudioService';
+import {
+  loadLocalProgress,
+  saveLocalProgress,
+  syncProgressToSupabase,
+  type ProgressState,
+} from './lib/progressService';
 
 type Screen = 'home' | 'lesson' | 'complete';
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('home');
-  const [muted, setMuted] = useState(false);
-  const [xp, setXp] = useState(0);
+  const [progress, setProgress] = useState<ProgressState>(() => loadLocalProgress());
   const [cardIndex, setCardIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState('');
+  const [isAnswered, setIsAnswered] = useState(false);
 
-  const card = lesson1.cards[cardIndex];
+  useEffect(() => {
+    saveLocalProgress(progress);
+    void syncProgressToSupabase(progress);
+  }, [progress]);
 
-  const toggleMute = () => {
-    const next = !muted;
-    setMuted(next);
-    audioService.setMuted(next);
-  };
+  const currentCard = lesson1.cards[cardIndex];
+  const isCorrect = selectedOption === currentCard?.correctIndex;
+  const lessonCompleted = progress.completedLessons.includes(lesson1.id);
+  const progressPct = ((cardIndex + (isAnswered ? 1 : 0)) / lesson1.cards.length) * 100;
 
-  const startLesson = () => {
-    audioService.stopVoice();
+  function startLesson() {
     setCardIndex(0);
     setSelectedOption(null);
-    setFeedback('');
+    setIsAnswered(false);
     setScreen('lesson');
-  };
+  }
 
-  const handleAnswer = async (index: number) => {
+  function handlePlayAudio() {
+    void audioService.play(currentCard.audioKey);
+  }
+
+  function handleSelectOption(index: number) {
+    if (isAnswered) return;
     setSelectedOption(index);
-    if (index === card.correctIndex) {
-      setFeedback(`Correct — ${card.tip}`);
-      await audioService.play('ui_tap_correct');
-    } else {
-      setFeedback(`Not quite — ${card.tip}`);
-      await audioService.play('ui_tap_incorrect');
-    }
-  };
+    setIsAnswered(true);
 
-  const handleNext = async () => {
-    audioService.stopVoice();
-    if (cardIndex + 1 < lesson1.cards.length) {
-      setCardIndex((i) => i + 1);
-      setSelectedOption(null);
-      setFeedback('');
+    if (index === currentCard.correctIndex) {
+      void audioService.play('ui_tap_correct');
     } else {
-      setXp((total) => total + lesson1.xpReward);
-      setScreen('complete');
-      await audioService.play('ui_lesson_complete_short');
+      void audioService.play('ui_tap_incorrect');
     }
-  };
+  }
+
+  function handleNext() {
+    if (cardIndex < lesson1.cards.length - 1) {
+      setCardIndex((prev) => prev + 1);
+      setSelectedOption(null);
+      setIsAnswered(false);
+    } else {
+      void audioService.play('ui_lesson_complete_short');
+      setProgress((prev: ProgressState) => {
+        const alreadyDone = prev.completedLessons.includes(lesson1.id);
+        return {
+          xp: prev.xp + lesson1.xpReward,
+          completedLessons: alreadyDone
+            ? prev.completedLessons
+            : [...prev.completedLessons, lesson1.id],
+        };
+      });
+      setScreen('complete');
+    }
+  }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: 640, margin: '0 auto', padding: 24 }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <div>
-          <strong>Learn Coptic</strong>
-          <div style={{ fontSize: 12, opacity: 0.7 }}>XP: {xp}</div>
+    <div className="app-shell">
+      <header className="top-bar">
+        <div className="brand-group">
+          <div className="brand-badge" aria-hidden="true">
+            <CopticText text="Ϫ" />
+          </div>
+          <span className="brand-title">Learn Coptic</span>
         </div>
-        <button onClick={toggleMute}>{muted ? 'Unmute' : 'Mute'}</button>
+        <div className="xp-pill" aria-label={`${progress.xp} experience points`}>
+          <span>✦</span>
+          <span>{progress.xp} XP</span>
+        </div>
       </header>
 
       {screen === 'home' && (
-        <section style={{ border: '1px solid #ddd', borderRadius: 12, padding: 20 }}>
-          <h1 style={{ marginTop: 0 }}>Bohairic Path</h1>
-          <p style={{ opacity: 0.8 }}>
-            Start with your first interactive card deck using your local placeholder audio.
-          </p>
-          <div style={{ border: '1px solid #eee', borderRadius: 10, padding: 16, marginBottom: 16 }}>
-            <div style={{ fontWeight: 600 }}>{lesson1.title}</div>
-            <div style={{ fontSize: 13, opacity: 0.75, marginTop: 4 }}>
-              {lesson1.cards.length} cards · +{lesson1.xpReward} XP
+        <>
+          <section className="card hero-card">
+            <div className="jomi-chip">
+              <span>Guided by Jōmi</span>
+              <CopticText text="(Ϫⲱⲙⲓ)" />
             </div>
-          </div>
-          <button onClick={startLesson} style={{ padding: '10px 18px', fontWeight: 600 }}>
-            Start Lesson 1
-          </button>
-        </section>
+            <h1 className="hero-title">Bohairic Coptic &amp; Liturgy</h1>
+            <p className="hero-subtitle">
+              Short, focused practice in verified Unicode Coptic—built to work smoothly offline on your phone.
+            </p>
+            <button type="button" className="btn btn-primary" onClick={startLesson}>
+              {lessonCompleted ? 'Practice Script Lab S.1 Again' : 'Start Script Lab S.1'}
+            </button>
+          </section>
+
+          <section className="card">
+            <div className="path-title">Your Learning Path</div>
+            <div className="path-list">
+              <div className={`path-item ${lessonCompleted ? 'completed' : ''}`}>
+                <div className="path-meta">
+                  <span className="path-title">S.1 — Bohairic Alphabet &amp; Words</span>
+                  <span className="path-desc">
+                    {lesson1.cards.length} quick cards · +{lesson1.xpReward} XP
+                  </span>
+                </div>
+                <span className={`status-tag ${lessonCompleted ? 'status-done' : 'status-open'}`}>
+                  {lessonCompleted ? 'Completed' : 'Ready'}
+                </span>
+              </div>
+
+              <div className="path-item" aria-disabled="true">
+                <div className="path-meta">
+                  <span className="path-title">S.2 — Demotic Letters &amp; Jenkem</span>
+                  <span className="path-desc">Coming next from your curriculum</span>
+                </div>
+                <span className="status-tag status-locked">Soon</span>
+              </div>
+
+              <div className="path-item" aria-disabled="true">
+                <div className="path-meta">
+                  <span className="path-title">Hymns Library — Spoken &amp; Chanted</span>
+                  <span className="path-desc">Ready for pilot deacon recordings</span>
+                </div>
+                <span className="status-tag status-locked">Soon</span>
+              </div>
+            </div>
+          </section>
+        </>
       )}
 
-      {screen === 'lesson' && card && (
-        <section style={{ border: '1px solid #ddd', borderRadius: 12, padding: 20 }}>
-          <div style={{ fontSize: 13, opacity: 0.7, marginBottom: 8 }}>
-            Card {cardIndex + 1} of {lesson1.cards.length}
-          </div>
-          <p style={{ marginTop: 0 }}>{card.prompt}</p>
-
-          <div style={{ textAlign: 'center', margin: '16px 0 8px' }}>
-            <CopticText text={card.coptic} size={40} />
-          </div>
-          <div style={{ textAlign: 'center', opacity: 0.75, marginBottom: 16 }}>{card.transliteration}</div>
-
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
-            <button onClick={() => audioService.play(card.audioKey)}>Play Audio</button>
+      {screen === 'lesson' && currentCard && (
+        <section className="card">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+            <button type="button" className="btn btn-ghost" onClick={() => setScreen('home')}>
+              ← Back
+            </button>
+            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
+              Card {cardIndex + 1} of {lesson1.cards.length}
+            </span>
           </div>
 
-          <div style={{ display: 'grid', gap: 10 }}>
-            {card.options.map((option, idx) => (
-              <button
-                key={option}
-                onClick={() => handleAnswer(idx)}
-                style={{
-                  padding: 12,
-                  textAlign: 'left',
-                  borderRadius: 8,
-                  border: selectedOption === idx ? '2px solid #1b3a6b' : '1px solid #ccc',
-                }}
-              >
-                {option}
+          <div className="progress-track" aria-label="Lesson progress">
+            <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+          </div>
+
+          <p style={{ margin: '18px 0 0', fontWeight: 600, color: 'var(--ink)' }}>
+            {currentCard.prompt}
+          </p>
+
+          <div className="coptic-stage">
+            <p className="coptic-display">
+              <CopticText text={currentCard.coptic} />
+            </p>
+            <p className="coptic-hint">Placeholder audio active until deacon clips arrive</p>
+            <div style={{ marginTop: 14 }}>
+              <button type="button" className="btn btn-secondary" onClick={handlePlayAudio}>
+                ▶ Play Audio
               </button>
-            ))}
+            </div>
           </div>
 
-          {feedback && <p style={{ marginTop: 16, fontSize: 14 }}>{feedback}</p>}
-
-          <details style={{ marginTop: 18 }}>
-            <summary style={{ cursor: 'pointer', fontSize: 14 }}>
-              View all {scriptLabS1Rows.length} Script Lab S.1 rows
-            </summary>
-            <ul style={{ listStyle: 'none', padding: 0, marginTop: 10, display: 'grid', gap: 8 }}>
-              {scriptLabS1Rows.map((row) => (
-                <li
-                  key={row.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '8px 12px',
-                    border: '1px solid #eee',
-                    borderRadius: 8,
-                  }}
+          <div className="options-grid">
+            {currentCard.options.map((option, idx) => {
+              let stateClass = '';
+              if (isAnswered) {
+                if (idx === currentCard.correctIndex) stateClass = 'correct';
+                else if (idx === selectedOption) stateClass = 'incorrect';
+              }
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  className={`option-btn ${stateClass}`}
+                  disabled={isAnswered}
+                  onClick={() => handleSelectOption(idx)}
                 >
-                  <CopticText text={row.coptic} size={22} />
-                  <span style={{ fontSize: 13, opacity: 0.75 }}>{row.label}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 20 }}>
-            <button
-              onClick={() => {
-                audioService.stopVoice();
-                setScreen('home');
-              }}
-            >
-              Back to Home
-            </button>
-            <button onClick={handleNext} disabled={selectedOption === null}>
-              {cardIndex + 1 < lesson1.cards.length ? 'Next Card' : 'Finish Lesson'}
-            </button>
+                  {option}
+                </button>
+              );
+            })}
           </div>
+
+          {isAnswered && (
+            <div className={`tip-box ${isCorrect ? 'correct' : 'incorrect'}`}>
+              <strong>{isCorrect ? 'Well done!' : 'Good try.'}</strong> {currentCard.tip}
+            </div>
+          )}
+
+          {isAnswered && (
+            <div className="lesson-footer">
+              <span style={{ fontSize: '0.85rem', color: 'var(--ink-muted)' }}>
+                {cardIndex < lesson1.cards.length - 1 ? 'Next card ready' : 'Finish to claim XP'}
+              </span>
+              <button type="button" className="btn btn-primary" style={{ width: 'auto' }} onClick={handleNext}>
+                {cardIndex < lesson1.cards.length - 1 ? 'Continue →' : 'Finish Lesson'}
+              </button>
+            </div>
+          )}
         </section>
       )}
 
       {screen === 'complete' && (
-        <section style={{ border: '1px solid #ddd', borderRadius: 12, padding: 20, textAlign: 'center' }}>
-          <h1 style={{ marginTop: 0 }}>Lesson Complete!</h1>
-          <p>
-            You earned +{lesson1.xpReward} XP (Total: {xp} XP).
+        <section className="card complete-card">
+          <div className="jomi-chip">
+            <span>Script Lab S.1 Complete</span>
+          </div>
+          <h2 className="hero-title">Wonderful work!</h2>
+          <p className="hero-subtitle">
+            Your progress is saved locally and ready to sync to Supabase whenever you sign in.
           </p>
-          <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-            <button onClick={startLesson}>Practice Again</button>
-            <button onClick={() => setScreen('home')}>Back to Home</button>
+          <div className="complete-xp">+{lesson1.xpReward} XP</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button type="button" className="btn btn-primary" onClick={() => setScreen('home')}>
+              Back to Home
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={startLesson}>
+              Review Again
+            </button>
           </div>
         </section>
       )}
-    </main>
+    </div>
   );
 }
 

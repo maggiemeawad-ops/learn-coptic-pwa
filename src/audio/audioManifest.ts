@@ -23,8 +23,8 @@ export const audioManifest: Record<AudioKey, AudioEntry> = {
   ui_tap_correct: { url: '/audio/ui/ui_tap_correct.wav', status: 'ui', channel: 'ui' },
   ui_tap_incorrect: { url: '/audio/ui/ui_tap_incorrect.wav', status: 'ui', channel: 'ui' },
   ui_tap_tip: { url: '/audio/ui/ui_tap_tip.wav', status: 'ui', channel: 'ui' },
-  ui_lesson_complete_short: { url: '/audio/ui/ui_lesson_complete_short.wav', status: 'ui', channel: 'ui' },
-  ui_lesson_complete_boss: { url: '/audio/ui/ui_lesson_complete_boss.wav', status: 'ui', channel: 'ui' },
+  ui_lesson_complete_short: { url: '/audio/ui/ui_lesson_complete.wav', status: 'ui', channel: 'ui' },
+  ui_lesson_complete_boss: { url: '/audio/ui/ui_lesson_complete.wav', status: 'ui', channel: 'ui' },
 
   // Content Placeholders (swap URLs & status when deacon recordings arrive)
   sl_s1_eeta: { url: '/audio/content/demo_sl_s1_eeta.wav', status: 'placeholder', channel: 'voice' },

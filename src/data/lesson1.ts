@@ -1,4 +1,5 @@
 import type { AudioKey } from '../audio/audioManifest';
+import { assertCleanCopticRows } from '../lib/curriculumGuard';
 
 export interface ScriptLabRow {
   id: string;
@@ -7,7 +8,7 @@ export interface ScriptLabRow {
   audioKey?: AudioKey;
 }
 
-export const scriptLabS1Rows: ScriptLabRow[] = [
+export const scriptLabS1Rows: ScriptLabRow[] = assertCleanCopticRows([
   { id: 'vowels-1', coptic: 'Ⲁ ⲁ / Ⲉ ⲉ', label: 'Alpha & Ei', audioKey: 'sl_s1_eeta' },
   { id: 'vowels-2', coptic: 'Ⲏ ⲏ', label: 'Ēta', audioKey: 'sl_s1_eeta' },
   { id: 'vowels-3', coptic: 'Ⲓ ⲓ / Ⲟ ⲟ / Ⲩ ⲩ / Ⲱ ⲱ', label: 'Yota, O, Epsilon, Omega' },
@@ -18,7 +19,7 @@ export const scriptLabS1Rows: ScriptLabRow[] = [
   { id: 'word-2', coptic: 'ⲡⲁⲗⲓⲛ', label: 'palin' },
   { id: 'cons-4', coptic: 'Ⲝ ⲝ / Ⲯ ⲯ / Ⲋ ⲋ', label: 'Exi, Epsi, Sou' },
   { id: 'review-1', coptic: 'Ⲏ ⲏ, Ⲣ ⲣ, Ⲥ ⲥ, Ⲫ ⲫ', label: 'Review set' },
-];
+]);
 
 export interface LessonCard {
   id: string;
